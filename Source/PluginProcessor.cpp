@@ -111,8 +111,8 @@ bool PjesCompAudioProcessor::isBusesLayoutSupported(const BusesLayout& l) const
 {
     if (l.getMainInputChannelSet() != juce::AudioChannelSet::stereo()
         || l.getMainOutputChannelSet() != juce::AudioChannelSet::stereo()) return false;
-    if (l.inputBuses.size() > 1 && !l.getChannelSet(true, 1).isDisabled()
-        && l.getChannelSet(true, 1) != juce::AudioChannelSet::stereo()) return false;
+    if (l.inputBuses.size() > 1 && !l.inputBuses[1].isDisabled()
+        && l.inputBuses[1] != juce::AudioChannelSet::stereo()) return false;
     return true;
 }
 
@@ -122,8 +122,10 @@ void PjesCompAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const int n = buffer.getNumSamples();
     auto mainIn = getBusBuffer(buffer, true, 0);
     auto mainOut = getBusBuffer(buffer, false, 0);
-    const bool extEnabled = value(ParameterIndex::externalSidechain) > 0.5f && getBusCount(true) > 1
-                         && !getChannelSet(true, 1).isDisabled();
+    auto* sidechainBus = getBus(true, 1);
+    const bool extEnabled = value(ParameterIndex::externalSidechain) > 0.5f
+                         && sidechainBus != nullptr
+                         && !sidechainBus->getCurrentLayout().isDisabled();
     auto side = extEnabled ? getBusBuffer(buffer, true, 1) : mainIn;
     const int osMode = juce::jlimit(0, 2, juce::roundToInt(value(ParameterIndex::oversampling)));
     if (osMode != activeOversampling)
@@ -244,12 +246,15 @@ void PjesCompAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     const float x = up.getSample(ch, i);
                     up.setSample(ch, i, std::tanh(x * 0.25f) / std::tanh(0.25f));
                 }
-            auto down = osMode == 1 ? oversampling2x.processSamplesDown(active)
-                                    : oversampling4x.processSamplesDown(active);
+            if (osMode == 1)
+                oversampling2x.processSamplesDown(active);
+            else
+                oversampling4x.processSamplesDown(active);
+
             for (int ch = 0; ch < 2; ++ch)
                 for (int i = 0; i < blockSamples; ++i)
                     mainOut.setSample(ch, blockStart + i,
-                        down.getSample(static_cast<size_t>(ch), static_cast<size_t>(i)));
+                        active.getSample(static_cast<size_t>(ch), static_cast<size_t>(i)));
         }
         else
         {
@@ -268,7 +273,8 @@ void PjesCompAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             const float bypass = bypassBlend.getNextValue();
             for (int ch = 0; ch < 2; ++ch)
             {
-                const float dry = dryDelay.processSample(ch, dryScratch.getSample(ch, i));
+                dryDelay.pushSample(ch, dryScratch.getSample(ch, i));
+                const float dry = dryDelay.popSample(ch);
                 const float processed = mainOut.getSample(ch, sample);
                 const float mixed = dry * (1.0f - wet) + processed * wet;
                 const float result = dry + (mixed - dry) * bypass;
