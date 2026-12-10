@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="A simple random joke generator powered by JokeAPI.">
+  <title>Quick Laugh — Random Joke Generator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="card" aria-labelledby="page-title">
+    <div class="sparkle" aria-hidden="true">✦</div>
+    <p class="eyebrow">A LITTLE BREAK</p>
+    <h1 id="page-title">Quick Laugh</h1>
+    <p class="subtitle">A fresh joke, fetched just for you.</p>
+
+    <section class="joke-panel" aria-live="polite" aria-atomic="true">
+      <p id="status" class="status">Finding a good one…</p>
+      <p id="joke" class="joke"></p>
+      <p id="attribution" class="attribution"></p>
+    </section>
+
+    <button id="new-joke" type="button">
+      <span aria-hidden="true">↻</span> Tell me another
+    </button>
+    <p class="source">Random jokes from <a href="https://jokeapi.dev/" target="_blank" rel="noopener noreferrer">JokeAPI</a></p>
+  </main>
+</body>
+</html>
