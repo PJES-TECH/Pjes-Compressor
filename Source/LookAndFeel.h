@@ -5,6 +5,10 @@ class PjesLookAndFeel final : public juce::LookAndFeel_V4
 {
 public:
     PjesLookAndFeel();
+    juce::Font getTextButtonFont(juce::TextButton&, int buttonHeight) override;
+    void drawToggleButton(juce::Graphics&, juce::ToggleButton&,
+                          bool shouldDrawButtonAsHighlighted,
+                          bool shouldDrawButtonAsDown) override;
     void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
     void drawLinearSlider(juce::Graphics&, int, int, int, int, float, float, float,
                           juce::Slider::SliderStyle, juce::Slider&) override;

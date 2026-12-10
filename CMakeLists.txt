@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(PJES_COMP_1217 VERSION 1.0.0 LANGUAGES CXX)
+project(PJES_COMP_1217 VERSION 1.0.0 LANGUAGES C CXX)
 
 if(NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     message(FATAL_ERROR "PJES COMP 1217 supports macOS (VST3/AU) and Windows (VST3) only.")

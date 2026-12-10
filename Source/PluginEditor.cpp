@@ -246,11 +246,9 @@ void PjesCompAudioProcessorEditor::resized()
     {
         auto& button = categoryButtons[static_cast<size_t>(i)];
         button.setBounds(X(99 + i * 36), Y(28), X(34), Y(18));
-        button.setFont(juce::Font(6.0f * sy, juce::Font::bold));
     }
 
     saveButton.setBounds(X(317), Y(28), X(34), Y(18));
-    saveButton.setFont(juce::Font(7.0f * sy, juce::Font::bold));
 
     oversamplingBox.setBounds(X(354), Y(28), X(39), Y(18));
 
@@ -262,7 +260,6 @@ void PjesCompAudioProcessorEditor::resized()
         auto& toggle = toggles[static_cast<size_t>(i)];
         toggle.setBounds(X(6) + i * toggleWidth, Y(49),
                          toggleWidth, Y(18));
-        toggle.setFont(juce::Font(7.0f * sy, juce::Font::bold));
     }
 
     // Stereo level meters and central analogue gain-reduction meter.

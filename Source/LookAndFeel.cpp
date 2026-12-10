@@ -12,6 +12,38 @@ PjesLookAndFeel::PjesLookAndFeel()
     setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff9b8a5e));
 }
 
+juce::Font PjesLookAndFeel::getTextButtonFont(
+    juce::TextButton&, int buttonHeight)
+{
+    return juce::Font(juce::jmax(5.0f, buttonHeight * 0.36f),
+                      juce::Font::bold);
+}
+
+void PjesLookAndFeel::drawToggleButton(
+    juce::Graphics& g, juce::ToggleButton& button,
+    bool highlighted, bool down)
+{
+    const float fontSize = juce::jmax(
+        5.0f, static_cast<float>(button.getHeight()) * 0.39f);
+    const float tickWidth = fontSize * 1.1f;
+
+    drawTickBox(g, button, 4.0f,
+        (static_cast<float>(button.getHeight()) - tickWidth) * 0.5f,
+        tickWidth, tickWidth,
+        button.getToggleState(), button.isEnabled(), highlighted, down);
+
+    g.setColour(button.findColour(juce::ToggleButton::textColourId)
+        .withMultipliedAlpha(button.isEnabled() ? 1.0f : 0.5f));
+    g.setFont(juce::Font(fontSize, juce::Font::bold));
+
+    auto textArea = button.getLocalBounds()
+        .withTrimmedLeft(juce::roundToInt(tickWidth) + 10)
+        .withTrimmedRight(2);
+
+    g.drawFittedText(button.getButtonText(), textArea,
+                     juce::Justification::centred, 1);
+}
+
 void PjesLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
                                        float pos, float start, float end, juce::Slider&)
 {
