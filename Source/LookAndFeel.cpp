@@ -90,95 +90,177 @@ PjesMeter::PjesMeter(Kind k, std::atomic<float>* a, std::atomic<float>* b)
 
 void PjesMeter::paint(juce::Graphics& g)
 {
-    auto area = getLocalBounds().toFloat();
+    const auto area = getLocalBounds().toFloat();
+    if (area.getWidth() < 2.0f || area.getHeight() < 2.0f)
+        return;
+
+    const float scale = juce::jlimit(
+        0.55f, 2.0f, juce::jmin(area.getWidth() / 190.0f,
+                                area.getHeight() / 90.0f));
 
     if (kind == Kind::GainReduction)
     {
-        auto face = area.reduced(6.0f, 8.0f);
+        const float border = juce::jmax(1.0f, 2.0f * scale);
+        auto face = area.reduced(border + 1.0f, border + 1.0f);
+
         g.setColour(juce::Colour(0xff5e4a2d));
-        g.fillRoundedRectangle(area.expanded(4.0f), 10.0f);
-        juce::ColourGradient brass(juce::Colour(0xffead6a2), area.getX(), 0,
-                                   juce::Colour(0xff886638), area.getRight(), 0, false);
+        g.fillRoundedRectangle(area, 5.0f * scale);
+
+        juce::ColourGradient brass(
+            juce::Colour(0xffead6a2), area.getX(), area.getY(),
+            juce::Colour(0xff886638), area.getRight(), area.getBottom(), false);
         g.setGradientFill(brass);
-        g.fillRoundedRectangle(area.reduced(1.0f), 8.0f);
+        g.fillRoundedRectangle(area.reduced(1.0f), 5.0f * scale);
 
         g.setColour(juce::Colour(0xffeee7d1));
-        g.fillRoundedRectangle(face, 5.0f);
+        g.fillRoundedRectangle(face, 3.0f * scale);
 
+        const float topBand = face.getHeight() * 0.25f;
+        const float pivotY = face.getBottom() - face.getHeight() * 0.13f;
+        const float needleLength = juce::jmax(
+            5.0f, juce::jmin(face.getWidth() * 0.39f,
+                             face.getHeight() * 0.43f));
+
+        // Curved gain-reduction scale.
         g.setColour(juce::Colour(0xff64543a));
-        g.setFont(juce::Font(11.0f, juce::Font::bold));
-        g.drawText("0        5        10        15        20 dB",
-                   juce::Rectangle<int>(juce::roundToInt(face.getX() + 8), juce::roundToInt(face.getY() + 18),
-                                        juce::roundToInt(face.getWidth() - 16), 24),
-                   juce::Justification::centred);
+        g.setFont(juce::Font(juce::jmax(5.0f, 7.0f * scale),
+                             juce::Font::bold));
+
+        const char* scaleLabels[] = { "0", "5", "10", "15", "20" };
+
+        for (int i = 0; i < 5; ++i)
+        {
+            const float fraction = static_cast<float>(i) / 4.0f;
+            const float x = face.getX() + face.getWidth() *
+                (0.12f + fraction * 0.76f);
+            const float angle = juce::jmap(fraction, 3.75f, 5.67f);
+
+            const auto inner = juce::Point<float>(
+                face.getCentreX(), pivotY).getPointOnCircumference(
+                    needleLength * 0.83f, angle);
+            const auto outer = juce::Point<float>(
+                face.getCentreX(), pivotY).getPointOnCircumference(
+                    needleLength, angle);
+
+            g.drawLine(inner.x, inner.y, outer.x, outer.y,
+                       juce::jmax(0.7f, scale));
+
+            g.drawText(scaleLabels[i],
+                       juce::Rectangle<int>(
+                           juce::roundToInt(x - 7.0f * scale),
+                           juce::roundToInt(face.getY() + 1.0f),
+                           juce::roundToInt(14.0f * scale),
+                           juce::roundToInt(topBand)),
+                       juce::Justification::centred);
+        }
 
         g.setColour(juce::Colour(0xff343e43));
-        g.setFont(juce::Font(24.0f, juce::Font::bold));
-        g.drawText("VU", face.withY(face.getY() + face.getHeight() * 0.58f)
-                       .withHeight(34.0f).toNearestInt(),
+        g.setFont(juce::Font(juce::jmax(6.0f, 9.0f * scale),
+                             juce::Font::bold));
+        g.drawText("GR",
+                   face.withY(face.getY() + topBand)
+                       .withHeight(face.getHeight() * 0.25f).toNearestInt(),
                    juce::Justification::centred);
 
-        const float needleAngle = juce::jmap(displayedReduction, 0.0f, 20.0f, 3.75f, 5.67f);
-        const auto pivot = juce::Point<float>(face.getCentreX(), face.getBottom() - 17.0f);
-        const float needleLength = juce::jmin(face.getWidth() * 0.42f, face.getHeight() - 35.0f);
+        const float needleAngle = juce::jmap(
+            juce::jlimit(0.0f, 20.0f, displayedReduction),
+            0.0f, 20.0f, 3.75f, 5.67f);
+
+        const juce::Point<float> pivot(face.getCentreX(), pivotY);
         juce::Path needle;
         needle.startNewSubPath(pivot);
-        needle.lineTo(pivot.getPointOnCircumference(needleLength, needleAngle));
+        needle.lineTo(pivot.getPointOnCircumference(
+            needleLength, needleAngle));
+
         g.setColour(juce::Colour(0xff2f2921));
-        g.strokePath(needle, juce::PathStrokeType(2.2f));
-        g.fillEllipse(pivot.x - 4.0f, pivot.y - 4.0f, 8.0f, 8.0f);
+        g.strokePath(needle, juce::PathStrokeType(
+            juce::jmax(1.0f, 1.5f * scale)));
+
+        const float hub = juce::jmax(3.0f, 4.0f * scale);
+        g.fillEllipse(pivot.x - hub, pivot.y - hub, hub * 2.0f, hub * 2.0f);
         return;
     }
 
     const float vals[2] { displayedLeft, displayedRight };
-
     const float maxLevel = juce::jmax(vals[0], vals[1]);
     const float db = maxLevel > 1.0e-6f
-        ? juce::jlimit(-60.0f, 12.0f, juce::Decibels::gainToDecibels(maxLevel))
+        ? juce::jlimit(-60.0f, 12.0f,
+                       juce::Decibels::gainToDecibels(maxLevel))
         : -60.0f;
+
+    const float headerHeight = juce::jmax(8.0f, area.getHeight() * 0.17f);
+    const float footerHeight = juce::jmax(8.0f, area.getHeight() * 0.18f);
+    const float gap = juce::jmax(2.0f, area.getWidth() * 0.06f);
+    const float colWidth = (area.getWidth() - gap * 3.0f) * 0.5f;
+    const float barTop = area.getY() + headerHeight;
+    const float barBottom = area.getBottom() - footerHeight;
+    const float barHeight = juce::jmax(1.0f, barBottom - barTop);
 
     for (int c = 0; c < 2; ++c)
     {
-        auto col = juce::Rectangle<float>(area.getX() + (c == 0 ? 4.0f : area.getWidth() * 0.54f),
-                                          area.getY() + 24.0f,
-                                          area.getWidth() * 0.36f,
-                                          area.getHeight() - 58.0f);
+        const float colX = area.getX() + gap + c * (colWidth + gap);
+        const juce::Rectangle<float> col(
+            colX, barTop, colWidth, barHeight);
+
         g.setColour(juce::Colour(0xff070b10));
-        g.fillRoundedRectangle(col, 4.0f);
+        g.fillRoundedRectangle(col, 2.0f);
 
         const float channelDb = vals[c] > 1.0e-6f
             ? juce::Decibels::gainToDecibels(vals[c])
             : -60.0f;
-        const int count = juce::jlimit(0, 24,
-            juce::roundToInt(juce::jmap(channelDb, -60.0f, 0.0f, 0.0f, 24.0f)));
 
-        for (int s = 0; s < 24; ++s)
+        const int segments = juce::jlimit(
+            6, 24, juce::roundToInt(barHeight / 2.2f));
+
+        const int count = juce::jlimit(
+            0, segments,
+            juce::roundToInt(juce::jmap(
+                channelDb, -60.0f, 0.0f, 0.0f,
+                static_cast<float>(segments))));
+
+        const float segmentHeight = barHeight / segments;
+        const float inset = juce::jmin(2.0f, colWidth * 0.12f);
+
+        for (int s = 0; s < segments; ++s)
         {
-            auto seg = juce::Rectangle<float>(
-                col.getX() + 3.0f,
-                col.getBottom() - (float)(s + 1) * (col.getHeight() / 25.0f),
-                col.getWidth() - 6.0f,
-                col.getHeight() / 25.0f - 2.0f);
-            juce::Colour colour = s >= 20 ? juce::Colour(0xffe35c43)
-                                : s >= 15 ? juce::Colour(0xffd7c06b)
-                                : juce::Colour(0xff65c596);
+            const auto seg = juce::Rectangle<float>(
+                col.getX() + inset,
+                col.getBottom() - (s + 1) * segmentHeight,
+                juce::jmax(1.0f, col.getWidth() - inset * 2.0f),
+                juce::jmax(0.7f, segmentHeight - 0.8f));
+
+            const float fraction = static_cast<float>(s) / segments;
+            const juce::Colour colour = fraction > 0.82f
+                ? juce::Colour(0xffe35c43)
+                : fraction > 0.62f
+                    ? juce::Colour(0xffd7c06b)
+                    : juce::Colour(0xff65c596);
+
             g.setColour(s < count ? colour : colour.withAlpha(0.14f));
-            g.fillRoundedRectangle(seg, 1.0f);
+            g.fillRoundedRectangle(seg, 0.8f);
         }
 
         g.setColour(juce::Colour(0xffd7bd82));
-        g.setFont(juce::Font(9.0f, juce::Font::bold));
+        g.setFont(juce::Font(juce::jmax(5.0f, 7.0f * scale),
+                             juce::Font::bold));
         g.drawText(c == 0 ? "L" : "R",
-                   juce::Rectangle<int>(juce::roundToInt(col.getX()), juce::roundToInt(area.getY() + 7.0f),
-                                        juce::roundToInt(col.getWidth()), 14),
+                   juce::Rectangle<int>(
+                       juce::roundToInt(colX),
+                       juce::roundToInt(area.getY()),
+                       juce::roundToInt(colWidth),
+                       juce::roundToInt(headerHeight)),
                    juce::Justification::centred);
     }
 
     g.setColour(juce::Colour(0xffead69e));
-    g.setFont(juce::Font(9.0f, juce::Font::bold));
+    g.setFont(juce::Font(juce::jmax(5.0f, 7.0f * scale),
+                         juce::Font::bold));
     g.drawText(juce::String(db, 1) + " dB",
-               juce::Rectangle<int>(getLocalBounds().getX(), getLocalBounds().getBottom() - 20,
-                                    getWidth(), 16),
+               juce::Rectangle<int>(
+                   juce::roundToInt(area.getX()),
+                   juce::roundToInt(barBottom),
+                   juce::roundToInt(area.getWidth()),
+                   juce::roundToInt(footerHeight)),
                juce::Justification::centred);
 }
 

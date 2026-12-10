@@ -1,0 +1,102 @@
+name: PJES COMP 1217 Builds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Windows x64 VST3
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build VST3
+        run: cmake --build build --config Release --parallel
+
+      - name: Upload Windows VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: PJES-COMP-1217-Windows-x64-VST3
+          path: build/PJES_COMP_1217_artefacts/Release/VST3/*.vst3
+          if-no-files-found: error
+          retention-days: 14
+
+  build-macos-intel:
+    name: macOS Intel VST3 + AU (High Sierra 10.13)
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Intel build
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+
+      - name: Build VST3 and AU
+        run: cmake --build build --config Release --parallel
+
+      - name: Upload Intel VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: PJES-COMP-1217-macOS-Intel-VST3
+          path: build/PJES_COMP_1217_artefacts/Release/VST3/*.vst3
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Intel AU
+        uses: actions/upload-artifact@v4
+        with:
+          name: PJES-COMP-1217-macOS-Intel-AU
+          path: build/PJES_COMP_1217_artefacts/Release/AU/*.component
+          if-no-files-found: error
+          retention-days: 14
+
+  build-macos-apple-silicon:
+    name: macOS Apple Silicon VST3 + AU (Big Sur 11.0)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Apple Silicon build
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build VST3 and AU
+        run: cmake --build build --config Release --parallel
+
+      - name: Upload Apple Silicon VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: PJES-COMP-1217-macOS-Apple-Silicon-VST3
+          path: build/PJES_COMP_1217_artefacts/Release/VST3/*.vst3
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Apple Silicon AU
+        uses: actions/upload-artifact@v4
+        with:
+          name: PJES-COMP-1217-macOS-Apple-Silicon-AU
+          path: build/PJES_COMP_1217_artefacts/Release/AU/*.component
+          if-no-files-found: error
+          retention-days: 14

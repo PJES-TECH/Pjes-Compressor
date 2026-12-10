@@ -63,9 +63,3 @@ target_link_libraries(PJES_COMP_1217 PRIVATE
     juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags
            juce::juce_recommended_warning_flags)
-
-if(APPLE)
-    set_target_properties(PJES_COMP_1217 PROPERTIES
-        OSX_ARCHITECTURES "arm64;x86_64"
-        OSX_DEPLOYMENT_TARGET "10.13")
-endif()

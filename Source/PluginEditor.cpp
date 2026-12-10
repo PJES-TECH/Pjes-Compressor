@@ -21,7 +21,9 @@ PjesCompAudioProcessorEditor::PjesCompAudioProcessorEditor(PjesCompAudioProcesso
     : AudioProcessorEditor(&p), processor(p)
 {
     setLookAndFeel(&look);
-    setSize(1120, 710);
+    setSize(400, 250);
+    setResizable(true, true);
+    setResizeLimits(400, 250, 1600, 1000);
 
     for (int i = 0; i < static_cast<int>(parameterIds.size()); ++i)
     {
@@ -170,72 +172,128 @@ void PjesCompAudioProcessorEditor::chooseSavePreset()
 
 void PjesCompAudioProcessorEditor::paint(juce::Graphics& g)
 {
+    const float sx = getWidth() / 400.0f;
+    const float sy = getHeight() / 250.0f;
     const auto bounds = getLocalBounds().toFloat();
-    g.fillAll(juce::Colour(0xff0a121f));
-    juce::ColourGradient background(juce::Colour(0xff1a2a3d), 0.0f, 0.0f,
-                                    juce::Colour(0xff0b121e), 0.0f, bounds.getBottom(), false);
+
+    g.fillAll(juce::Colour(0xff080e18));
+
+    juce::ColourGradient background(
+        juce::Colour(0xff1a2a3d), 0.0f, 0.0f,
+        juce::Colour(0xff090f19), 0.0f, bounds.getBottom(), false);
+
     g.setGradientFill(background);
-    g.fillRoundedRectangle(bounds.reduced(5.0f), 10.0f);
+    g.fillRoundedRectangle(bounds.reduced(4.0f * sx, 4.0f * sy), 8.0f * sx);
+
     g.setColour(juce::Colour(0xffa9894e));
-    g.drawRoundedRectangle(bounds.reduced(5.0f), 10.0f, 1.4f);
+    g.drawRoundedRectangle(bounds.reduced(4.0f * sx, 4.0f * sy),
+                           8.0f * sx, 1.2f * sx);
 
     g.setColour(juce::Colour(0xffe1c77f));
-    g.setFont(juce::Font(25.0f, juce::Font::bold));
-    g.drawText("PJES COMP 1217", 0, 9, getWidth(), 34, juce::Justification::centred);
+    g.setFont(juce::Font(15.0f * sy, juce::Font::bold));
+    g.drawText("PJES COMP 1217",
+               juce::Rectangle<int>(0, 4 * static_cast<int>(sy),
+                                    getWidth(), 19 * static_cast<int>(sy)),
+               juce::Justification::centred);
+
     g.setColour(juce::Colour(0xff9f8957));
-    g.drawLine(18.0f, 51.0f, static_cast<float>(getWidth() - 18), 51.0f, 1.0f);
+    g.drawLine(8.0f * sx, 24.0f * sy,
+               bounds.getRight() - 8.0f * sx, 24.0f * sy, 1.0f * sy);
 
     g.setColour(juce::Colour(0xffd8c99e));
-    g.setFont(juce::Font(10.0f, juce::Font::bold));
-    g.drawText("VST3  |  AU", 936, 61, 160, 16, juce::Justification::centredRight);
-    g.drawText("macOS  /  Windows", 936, 78, 160, 16, juce::Justification::centredRight);
-    g.drawText("INPUT", 20, 153, 120, 18, juce::Justification::centred);
-    g.drawText("OUTPUT", getWidth() - 140, 153, 120, 18, juce::Justification::centred);
-    g.drawText("GAIN REDUCTION", 350, 352, 420, 20, juce::Justification::centred);
+    g.setFont(juce::Font(8.0f * sy, juce::Font::bold));
+
+    g.drawText("INPUT", 5, static_cast<int>(72 * sy),
+               static_cast<int>(36 * sx), static_cast<int>(12 * sy),
+               juce::Justification::centred);
+
+    g.drawText("OUTPUT",
+               getWidth() - static_cast<int>(41 * sx),
+               static_cast<int>(72 * sy),
+               static_cast<int>(36 * sx), static_cast<int>(12 * sy),
+               juce::Justification::centred);
+
+    g.drawText("GAIN REDUCTION",
+               static_cast<int>(95 * sx), static_cast<int>(69 * sy),
+               static_cast<int>(210 * sx), static_cast<int>(12 * sy),
+               juce::Justification::centred);
 
     g.setColour(juce::Colour(0xff937846));
-    g.drawRoundedRectangle(156.0f, 426.0f, static_cast<float>(getWidth() - 312), 239.0f, 8.0f, 1.0f);
-    g.setColour(juce::Colour(0xffd8c99e));
-    g.setFont(juce::Font(10.0f, juce::Font::bold));
-    g.drawText("DYNAMICS", 170, 429, 90, 18, juce::Justification::left);
+    g.drawRoundedRectangle(5.0f * sx, 141.0f * sy,
+                           bounds.getWidth() - 10.0f * sx,
+                           92.0f * sy, 5.0f * sx, 0.8f * sx);
 
     g.setColour(juce::Colour(0xffaa9a73));
-    g.setFont(juce::Font(9.0f));
-    g.drawText("RMS / PEAK HYBRID  |  SOFT KNEE  |  CLEAN VCA DYNAMICS  |  VST3  |  AUDIO UNIT  |  macOS & Windows",
-        0, getHeight() - 24, getWidth(), 16, juce::Justification::centred);
+    g.setFont(juce::Font(7.0f * sy));
+    g.drawText("PJES TECHNOLOGIES  |  RMS / PEAK HYBRID  |  SOFT KNEE",
+               0, getHeight() - static_cast<int>(12 * sy),
+               getWidth(), static_cast<int>(9 * sy),
+               juce::Justification::centred);
 }
 
 void PjesCompAudioProcessorEditor::resized()
 {
-    const int width = getWidth();
-    presetBox.setBounds(20, 60, 160, 28);
+    const float sx = getWidth() / 400.0f;
+    const float sy = getHeight() / 250.0f;
+
+    auto X = [sx](float value) { return juce::roundToInt(value * sx); };
+    auto Y = [sy](float value) { return juce::roundToInt(value * sy); };
+
+    // Compact preset toolbar.
+    presetBox.setBounds(X(7), Y(28), X(88), Y(18));
+
     for (int i = 0; i < static_cast<int>(categoryButtons.size()); ++i)
-        categoryButtons[static_cast<size_t>(i)].setBounds(188 + i * 75, 60, 70, 28);
-    saveButton.setBounds(647, 60, 56, 28);
-    oversamplingBox.setBounds(775, 60, 130, 28);
+    {
+        auto& button = categoryButtons[static_cast<size_t>(i)];
+        button.setBounds(X(99 + i * 36), Y(28), X(34), Y(18));
+        button.setFont(juce::Font(6.0f * sy, juce::Font::bold));
+    }
+
+    saveButton.setBounds(X(317), Y(28), X(34), Y(18));
+    saveButton.setFont(juce::Font(7.0f * sy, juce::Font::bold));
+
+    oversamplingBox.setBounds(X(354), Y(28), X(39), Y(18));
+
+    // Compressor switches.
+    const int toggleWidth = (getWidth() - X(12)) / 5;
 
     for (int i = 0; i < static_cast<int>(toggles.size()); ++i)
-        toggles[static_cast<size_t>(i)].setBounds((width - 565) / 2 + i * 113, 99, 110, 24);
-
-    inputMeter.setBounds(25, 176, 108, 174);
-    outputMeter.setBounds(width - 133, 176, 108, 174);
-    grMeter.setBounds((width - 420) / 2, 170, 420, 175);
-
-    labels[0].setBounds(19, 354, 120, 18);
-    knobs[0].setBounds(20, 369, 118, 104);
-    labels[6].setBounds(width - 139, 354, 120, 18);
-    knobs[6].setBounds(width - 138, 369, 118, 104);
-
-    labels[8].setBounds(width - 220, 157, 80, 18);
-    scSlider.setBounds(width - 218, 180, 62, 211);
-
-    const std::array<int, 6> dynamics { 1, 2, 3, 4, 5, 7 };
-    const int slotWidth = (width - 344) / 6;
-    for (int i = 0; i < static_cast<int>(dynamics.size()); ++i)
     {
-        const int parameter = dynamics[static_cast<size_t>(i)];
-        const int x = 172 + i * slotWidth;
-        labels[static_cast<size_t>(parameter)].setBounds(x, 444, slotWidth, 18);
-        knobs[static_cast<size_t>(parameter)].setBounds(x + 2, 458, slotWidth - 4, 182);
+        auto& toggle = toggles[static_cast<size_t>(i)];
+        toggle.setBounds(X(6) + i * toggleWidth, Y(49),
+                         toggleWidth, Y(18));
+        toggle.setFont(juce::Font(7.0f * sy, juce::Font::bold));
+    }
+
+    // Stereo level meters and central analogue gain-reduction meter.
+    inputMeter.setBounds(X(6), Y(84), X(34), Y(55));
+    outputMeter.setBounds(getWidth() - X(40), Y(84), X(34), Y(55));
+    grMeter.setBounds(X(105), Y(83), X(190), Y(56));
+
+    // Sidechain high-pass control.
+    labels[8].setBounds(X(310), Y(72), X(48), Y(12));
+    labels[8].setFont(juce::Font(7.0f * sy, juce::Font::bold));
+    scSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false,
+                             X(46), Y(13));
+    scSlider.setBounds(X(310), Y(85), X(48), Y(55));
+
+    // Eight rotary controls, evenly distributed along the bottom panel.
+    const float slotWidth = (getWidth() - X(12)) / 8.0f;
+
+    for (int i = 0; i < 8; ++i)
+    {
+        const int x = X(6) + juce::roundToInt(i * slotWidth);
+        const int w = juce::jmax(1, juce::roundToInt(slotWidth) - X(2));
+
+        labels[static_cast<size_t>(i)].setBounds(
+            x, Y(143), w, Y(12));
+        labels[static_cast<size_t>(i)].setFont(
+            juce::Font(7.0f * sy, juce::Font::bold));
+
+        knobs[static_cast<size_t>(i)].setTextBoxStyle(
+            juce::Slider::TextBoxBelow, false, juce::jmax(30, w - X(2)), Y(13));
+
+        knobs[static_cast<size_t>(i)].setBounds(
+            x + X(1), Y(155), w, Y(76));
     }
 }
