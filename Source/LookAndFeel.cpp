@@ -2,14 +2,14 @@
 
 PjesLookAndFeel::PjesLookAndFeel()
 {
-    setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xffead69e));
+    setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xffedf2ef));
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
     setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
-    setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xffd6b66f));
-    setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff17253a));
-    setColour(juce::ComboBox::textColourId, juce::Colour(0xffead69e));
-    setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff111c2d));
-    setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff9b8a5e));
+    setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xffcbd0ce));
+    setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xff3e4548));
+    setColour(juce::ComboBox::textColourId, juce::Colour(0xffeff3ef));
+    setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff303638));
+    setColour(juce::ComboBox::outlineColourId, juce::Colour(0xffaeb5b2));
 }
 
 juce::Font PjesLookAndFeel::getTextButtonFont(
@@ -27,10 +27,25 @@ void PjesLookAndFeel::drawToggleButton(
         5.0f, static_cast<float>(button.getHeight()) * 0.39f);
     const float tickWidth = fontSize * 1.1f;
 
-    drawTickBox(g, button, 4.0f,
-        (static_cast<float>(button.getHeight()) - tickWidth) * 0.5f,
-        tickWidth, tickWidth,
-        button.getToggleState(), button.isEnabled(), highlighted, down);
+    const float ledSize = juce::jmax(8.0f, tickWidth);
+    const float ledX = 4.0f;
+    const float ledY = (static_cast<float>(button.getHeight()) - ledSize) * 0.5f;
+    g.setColour(juce::Colour(0xff262c2e));
+    g.fillEllipse(ledX, ledY, ledSize, ledSize);
+
+    if (button.getToggleState())
+    {
+        g.setColour(juce::Colour(0xff50dfeb).withAlpha(0.28f));
+        g.fillEllipse(ledX - 3.0f, ledY - 3.0f, ledSize + 6.0f, ledSize + 6.0f);
+        g.setColour(juce::Colour(0xffa7f7ff));
+        g.fillEllipse(ledX + 1.5f, ledY + 1.5f,
+                      ledSize - 3.0f, ledSize - 3.0f);
+    }
+    else
+    {
+        g.setColour(juce::Colour(0xff687174));
+        g.drawEllipse(ledX, ledY, ledSize, ledSize, 1.0f);
+    }
 
     g.setColour(button.findColour(juce::ToggleButton::textColourId)
         .withMultipliedAlpha(button.isEnabled() ? 1.0f : 0.5f));
@@ -47,39 +62,46 @@ void PjesLookAndFeel::drawToggleButton(
 void PjesLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int w, int h,
                                        float pos, float start, float end, juce::Slider&)
 {
-    auto bounds = juce::Rectangle<float>((float)x, (float)y, (float)w, (float)h).reduced(6.0f);
+    auto bounds = juce::Rectangle<float>((float)x, (float)y, (float)w, (float)h).reduced(12.0f);
     const float d = juce::jmin(bounds.getWidth(), bounds.getHeight());
     bounds = bounds.withSizeKeepingCentre(d, d);
 
-    g.setColour(juce::Colour(0xff080d15).withAlpha(0.95f));
-    g.fillEllipse(bounds.translated(2.0f, 3.0f));
+    g.setColour(juce::Colour(0xff090b0c).withAlpha(0.72f));
+    g.fillEllipse(bounds.translated(4.0f, 7.0f));
 
-    g.setColour(juce::Colour(0xffb6c0c7));
-    g.drawEllipse(bounds.expanded(3.0f), 2.0f);
+    juce::ColourGradient rim(
+        juce::Colour(0xfff1f3ef), bounds.getX(), bounds.getY(),
+        juce::Colour(0xff777e80), bounds.getRight(), bounds.getBottom(), false);
+    g.setGradientFill(rim);
+    g.fillEllipse(bounds);
+    g.setColour(juce::Colour(0xffdde2df));
+    g.drawEllipse(bounds, 2.0f);
 
     const float tickRadius = d * 0.43f;
-    for (int i = 0; i <= 20; ++i)
+    for (int i = 0; i <= 32; ++i)
     {
-        const float a = start + (end - start) * (float)i / 20.0f;
+        const float a = start + (end - start) * (float)i / 32.0f;
+        const float outer = tickRadius + (i % 4 == 0 ? 16.0f : 9.0f);
         const auto p1 = bounds.getCentre().getPointOnCircumference(tickRadius, a);
-        const auto p2 = bounds.getCentre().getPointOnCircumference(tickRadius + (i % 5 == 0 ? 7.0f : 4.0f), a);
-        g.setColour(juce::Colour(i % 5 == 0 ? 0xffe2c98b : 0xff9ba7af));
-        g.drawLine(p1.x, p1.y, p2.x, p2.y, i % 5 == 0 ? 1.5f : 1.0f);
+        const auto p2 = bounds.getCentre().getPointOnCircumference(outer, a);
+        g.setColour(i % 4 == 0 ? juce::Colour(0xffedf2ef) : juce::Colour(0xffaab1ae));
+        g.drawLine(p1.x, p1.y, p2.x, p2.y, i % 4 == 0 ? 2.0f : 1.2f);
     }
 
-    juce::ColourGradient cap(juce::Colour(0xfff1dda8), bounds.getX(), bounds.getY(),
-                             juce::Colour(0xffa98a4c), bounds.getRight(), bounds.getBottom(), false);
+    juce::ColourGradient cap(
+        juce::Colour(0xffe7eae7), bounds.getX(), bounds.getY(),
+        juce::Colour(0xff7b8281), bounds.getRight(), bounds.getBottom(), false);
     g.setGradientFill(cap);
-    g.fillEllipse(bounds.reduced(d * 0.10f));
+    g.fillEllipse(bounds.reduced(d * 0.17f));
 
-    g.setColour(juce::Colour(0xfff0d99a).withAlpha(0.72f));
-    g.drawEllipse(bounds.reduced(d * 0.10f), 1.0f);
+    g.setColour(juce::Colour(0xff5f6665));
+    g.drawEllipse(bounds.reduced(d * 0.17f), 1.0f);
 
     const float angle = start + pos * (end - start);
     const auto centre = bounds.getCentre();
     juce::Path pointer;
-    pointer.addRoundedRectangle(-1.8f, -d * 0.34f, 3.6f, d * 0.28f, 1.2f);
-    g.setColour(juce::Colour(0xff2a2115));
+    pointer.addRoundedRectangle(-2.8f, -d * 0.47f, 5.6f, d * 0.32f, 2.0f);
+    g.setColour(juce::Colour(0xfff3f8f5));
     g.fillPath(pointer, juce::AffineTransform::rotation(angle).translated(centre.x, centre.y));
 }
 
@@ -105,15 +127,18 @@ void PjesLookAndFeel::drawComboBox(juce::Graphics& g, int w, int h, bool, int, i
                                    int, int, juce::ComboBox&)
 {
     auto r = juce::Rectangle<float>(0, 0, (float)w, (float)h);
-    g.setColour(juce::Colour(0xff101a2b));
+    juce::ColourGradient metal(
+        juce::Colour(0xffc3c8c5), 0.0f, 0.0f,
+        juce::Colour(0xff666d6d), 0.0f, (float)h, false);
+    g.setGradientFill(metal);
     g.fillRoundedRectangle(r, 5.0f);
-    g.setColour(juce::Colour(0xff9c8a5b));
+    g.setColour(juce::Colour(0xffeef2ef));
     g.drawRoundedRectangle(r.reduced(0.5f), 5.0f, 1.0f);
     juce::Path arrow;
     arrow.addTriangle((float)w - 21.0f, (float)h * 0.40f,
                       (float)w - 9.0f, (float)h * 0.40f,
                       (float)w - 15.0f, (float)h * 0.62f);
-    g.setColour(juce::Colour(0xffdbbd78));
+    g.setColour(juce::Colour(0xff303638));
     g.fillPath(arrow);
 }
 
@@ -220,6 +245,25 @@ void PjesMeter::paint(juce::Graphics& g)
                        juce::Decibels::gainToDecibels(maxLevel))
         : -60.0f;
 
+    const auto outer = area.expanded(3.0f);
+    g.setColour(juce::Colour(0xff050708).withAlpha(0.92f));
+    g.fillRoundedRectangle(outer, 7.0f);
+
+    juce::ColourGradient outerFrame(
+        juce::Colour(0xffeef4f1), outer.getX(), outer.getY(),
+        juce::Colour(0xff4d5555), outer.getRight(), outer.getBottom(), false);
+    g.setGradientFill(outerFrame);
+    g.drawRoundedRectangle(outer, 7.0f, 2.5f);
+
+    juce::ColourGradient innerFrame(
+        juce::Colour(0xff8d9794), area.getX(), area.getY(),
+        juce::Colour(0xff202526), area.getRight(), area.getBottom(), false);
+    g.setGradientFill(innerFrame);
+    g.drawRoundedRectangle(area.reduced(1.0f), 4.0f, 1.0f);
+
+    g.setColour(juce::Colour(0xff071011).withAlpha(0.72f));
+    g.fillRoundedRectangle(area.reduced(2.0f), 3.0f);
+
     const float headerHeight = juce::jmax(8.0f, area.getHeight() * 0.17f);
     const float footerHeight = juce::jmax(8.0f, area.getHeight() * 0.18f);
     const float gap = juce::jmax(2.0f, area.getWidth() * 0.06f);
@@ -263,16 +307,16 @@ void PjesMeter::paint(juce::Graphics& g)
 
             const float fraction = static_cast<float>(s) / segments;
             const juce::Colour colour = fraction > 0.82f
-                ? juce::Colour(0xffe35c43)
+                ? juce::Colour(0xff4ad5e5)
                 : fraction > 0.62f
-                    ? juce::Colour(0xffd7c06b)
-                    : juce::Colour(0xff65c596);
+                    ? juce::Colour(0xff32a9c1)
+                    : juce::Colour(0xff248c9e);
 
             g.setColour(s < count ? colour : colour.withAlpha(0.14f));
             g.fillRoundedRectangle(seg, 0.8f);
         }
 
-        g.setColour(juce::Colour(0xffd7bd82));
+        g.setColour(juce::Colour(0xffedf2ef));
         g.setFont(juce::Font(juce::jmax(5.0f, 7.0f * scale),
                              juce::Font::bold));
         g.drawText(c == 0 ? "L" : "R",
@@ -284,7 +328,7 @@ void PjesMeter::paint(juce::Graphics& g)
                    juce::Justification::centred);
     }
 
-    g.setColour(juce::Colour(0xffead69e));
+    g.setColour(juce::Colour(0xffedf2ef));
     g.setFont(juce::Font(juce::jmax(5.0f, 7.0f * scale),
                          juce::Font::bold));
     g.drawText(juce::String(db, 1) + " dB",
@@ -294,6 +338,47 @@ void PjesMeter::paint(juce::Graphics& g)
                    juce::roundToInt(area.getWidth()),
                    juce::roundToInt(footerHeight)),
                juce::Justification::centred);
+
+    const auto glass = area.reduced(2.0f);
+    juce::ColourGradient glassGradient(
+        juce::Colour(0xffffffff).withAlpha(0.22f), glass.getX(), glass.getY(),
+        juce::Colour(0xffaee9ef).withAlpha(0.02f), glass.getX(), glass.getBottom(), false);
+    g.setGradientFill(glassGradient);
+    g.fillRoundedRectangle(glass, 3.0f);
+
+    const float shineWidth = juce::jmax(3.0f, glass.getWidth() * 0.11f);
+    juce::ColourGradient verticalShine(
+        juce::Colour(0xffffffff).withAlpha(0.38f), glass.getX(), 0.0f,
+        juce::Colour(0xffffffff).withAlpha(0.02f), glass.getX() + shineWidth, 0.0f, false);
+    g.setGradientFill(verticalShine);
+    g.fillRoundedRectangle(glass.getX() + glass.getWidth() * 0.08f,
+                           glass.getY() + 2.0f,
+                           shineWidth,
+                           glass.getHeight() * 0.62f,
+                           2.0f);
+
+    juce::Path highlight;
+    highlight.startNewSubPath(glass.getX() + glass.getWidth() * 0.16f,
+                              glass.getY() + glass.getHeight() * 0.03f);
+    highlight.quadraticTo(glass.getCentreX(), glass.getY() + glass.getHeight() * 0.14f,
+                          glass.getRight() - glass.getWidth() * 0.12f,
+                          glass.getY() + glass.getHeight() * 0.02f);
+    g.setColour(juce::Colour(0xffffffff).withAlpha(0.48f));
+    g.strokePath(highlight, juce::PathStrokeType(juce::jmax(0.7f, 1.2f * scale)));
+
+    juce::Path bottomReflection;
+    bottomReflection.startNewSubPath(glass.getX() + 4.0f,
+                                     glass.getBottom() - 5.0f);
+    bottomReflection.quadraticTo(glass.getCentreX(),
+                                 glass.getBottom() - 11.0f,
+                                 glass.getRight() - 4.0f,
+                                 glass.getBottom() - 4.0f);
+    g.setColour(juce::Colour(0xffdafcff).withAlpha(0.16f));
+    g.strokePath(bottomReflection, juce::PathStrokeType(juce::jmax(0.7f, 1.0f * scale)));
+
+    g.setColour(juce::Colour(0xffffffff).withAlpha(0.12f));
+    g.drawRoundedRectangle(glass.reduced(0.5f), 3.0f,
+                           juce::jmax(0.5f, 0.8f * scale));
 }
 
 void PjesMeter::advanceBallistics(float deltaSeconds)
