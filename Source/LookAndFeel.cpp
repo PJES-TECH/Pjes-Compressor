@@ -107,49 +107,50 @@ void PjesMeter::paint(juce::Graphics& g)
 
         g.setColour(juce::Colour(0xff64543a));
         g.setFont(juce::Font(11.0f, juce::Font::bold));
-        g.drawText("-20  -15  -10  -7  -5  -3  -2  -1  0  +1  +2  +3",
+        g.drawText("0        5        10        15        20 dB",
                    juce::Rectangle<int>(juce::roundToInt(face.getX() + 8), juce::roundToInt(face.getY() + 18),
                                         juce::roundToInt(face.getWidth() - 16), 24),
                    juce::Justification::centred);
 
         g.setColour(juce::Colour(0xff343e43));
-        g.setFont(juce::Font(42.0f, juce::Font::bold));
-        g.drawText("VU", face.removeFromBottom(43).withTrimmedBottom(2).toNearestInt(),
+        g.setFont(juce::Font(24.0f, juce::Font::bold));
+        g.drawText("VU", face.withY(face.getY() + face.getHeight() * 0.58f)
+                       .withHeight(34.0f).toNearestInt(),
                    juce::Justification::centred);
 
-        const float gr = reduction != nullptr
-            ? juce::jlimit(0.0f, 20.0f, reduction->load(std::memory_order_relaxed))
-            : 0.0f;
-        const float needleAngle = juce::jmap(gr, 0.0f, 20.0f, 2.02f, 0.55f);
-        const auto pivot = juce::Point<float>(face.getCentreX(), face.getBottom() - 18.0f);
+        const float needleAngle = juce::jmap(displayedReduction, 0.0f, 20.0f, 3.75f, 5.67f);
+        const auto pivot = juce::Point<float>(face.getCentreX(), face.getBottom() - 17.0f);
+        const float needleLength = juce::jmin(face.getWidth() * 0.42f, face.getHeight() - 35.0f);
         juce::Path needle;
         needle.startNewSubPath(pivot);
-        needle.lineTo(pivot.getPointOnCircumference(face.getWidth() * 0.42f, needleAngle));
+        needle.lineTo(pivot.getPointOnCircumference(needleLength, needleAngle));
         g.setColour(juce::Colour(0xff2f2921));
         g.strokePath(needle, juce::PathStrokeType(2.2f));
         g.fillEllipse(pivot.x - 4.0f, pivot.y - 4.0f, 8.0f, 8.0f);
         return;
     }
 
-    const float vals[2] = {
-        left ? left->load(std::memory_order_relaxed) : 0.0f,
-        right ? right->load(std::memory_order_relaxed) : 0.0f
-    };
+    const float vals[2] { displayedLeft, displayedRight };
+
+    const float maxLevel = juce::jmax(vals[0], vals[1]);
+    const float db = maxLevel > 1.0e-6f
+        ? juce::jlimit(-60.0f, 12.0f, juce::Decibels::gainToDecibels(maxLevel))
+        : -60.0f;
 
     for (int c = 0; c < 2; ++c)
     {
         auto col = juce::Rectangle<float>(area.getX() + (c == 0 ? 4.0f : area.getWidth() * 0.54f),
-                                          area.getY() + 18.0f,
+                                          area.getY() + 24.0f,
                                           area.getWidth() * 0.36f,
-                                          area.getHeight() - 38.0f);
+                                          area.getHeight() - 58.0f);
         g.setColour(juce::Colour(0xff070b10));
         g.fillRoundedRectangle(col, 4.0f);
 
-        const float db = vals[c] > 1.0e-6f
+        const float channelDb = vals[c] > 1.0e-6f
             ? juce::Decibels::gainToDecibels(vals[c])
             : -60.0f;
         const int count = juce::jlimit(0, 24,
-            juce::roundToInt(juce::jmap(db, -60.0f, 0.0f, 0.0f, 24.0f)));
+            juce::roundToInt(juce::jmap(channelDb, -60.0f, 0.0f, 0.0f, 24.0f)));
 
         for (int s = 0; s < 24; ++s)
         {
@@ -167,6 +168,41 @@ void PjesMeter::paint(juce::Graphics& g)
 
         g.setColour(juce::Colour(0xffd7bd82));
         g.setFont(juce::Font(9.0f, juce::Font::bold));
-        g.drawText(c == 0 ? "L" : "R", col.removeFromBottom(14).toNearestInt(), juce::Justification::centred);
+        g.drawText(c == 0 ? "L" : "R",
+                   juce::Rectangle<int>(juce::roundToInt(col.getX()), juce::roundToInt(area.getY() + 7.0f),
+                                        juce::roundToInt(col.getWidth()), 14),
+                   juce::Justification::centred);
     }
+
+    g.setColour(juce::Colour(0xffead69e));
+    g.setFont(juce::Font(9.0f, juce::Font::bold));
+    g.drawText(juce::String(db, 1) + " dB",
+               juce::Rectangle<int>(getLocalBounds().getX(), getLocalBounds().getBottom() - 20,
+                                    getWidth(), 16),
+               juce::Justification::centred);
+}
+
+void PjesMeter::advanceBallistics(float deltaSeconds)
+{
+    const float dt = juce::jlimit(0.0f, 0.05f, deltaSeconds);
+    if (kind != Kind::GainReduction)
+    {
+        const float targetLeft = left ? left->load(std::memory_order_relaxed) : 0.0f;
+        const float targetRight = right ? right->load(std::memory_order_relaxed) : 0.0f;
+        const float release = std::exp(-dt / 0.28f);
+        displayedLeft = targetLeft >= displayedLeft
+            ? targetLeft : targetLeft + (displayedLeft - targetLeft) * release;
+        displayedRight = targetRight >= displayedRight
+            ? targetRight : targetRight + (displayedRight - targetRight) * release;
+        return;
+    }
+
+    if (reduction == nullptr)
+        return;
+    const float target = juce::jlimit(0.0f, 20.0f, reduction->load(std::memory_order_relaxed));
+    constexpr float angularFrequency = 10.0f;
+    constexpr float damping = 0.72f;
+    needleVelocity += ((target - displayedReduction) * angularFrequency * angularFrequency
+        - 2.0f * damping * angularFrequency * needleVelocity) * dt;
+    displayedReduction = juce::jlimit(0.0f, 20.0f, displayedReduction + needleVelocity * dt);
 }

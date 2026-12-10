@@ -1,8 +1,17 @@
 cmake_minimum_required(VERSION 3.22)
 project(PJES_COMP_1217 VERSION 1.0.0 LANGUAGES CXX)
 
-if(NOT APPLE AND NOT WIN32)
+if(NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     message(FATAL_ERROR "PJES COMP 1217 supports macOS (VST3/AU) and Windows (VST3) only.")
+endif()
+if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "PJES COMP 1217 requires a 64-bit Windows toolchain.")
+endif()
+if(WIN32 AND CMAKE_GENERATOR_PLATFORM AND NOT CMAKE_GENERATOR_PLATFORM STREQUAL "x64")
+    message(FATAL_ERROR "PJES COMP 1217 supports Windows x64 only.")
+endif()
+if(WIN32 AND CMAKE_SYSTEM_PROCESSOR AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|x86_64|x64)$")
+    message(FATAL_ERROR "PJES COMP 1217 supports Windows x64 only.")
 endif()
 
 include(FetchContent)
@@ -34,7 +43,6 @@ juce_add_plugin(PJES_COMP_1217
     VST3_CATEGORIES Dynamics
     AU_MAIN_TYPE kAudioUnitType_Effect)
 
-juce_generate_ ಸಾವಿರ
 juce_generate_juce_header(PJES_COMP_1217)
 
 target_sources(PJES_COMP_1217 PRIVATE
@@ -59,5 +67,5 @@ target_link_libraries(PJES_COMP_1217 PRIVATE
 if(APPLE)
     set_target_properties(PJES_COMP_1217 PROPERTIES
         OSX_ARCHITECTURES "arm64;x86_64"
-        OSX_DEPLOYMENT_TARGET "11.0")
+        OSX_DEPLOYMENT_TARGET "10.13")
 endif()

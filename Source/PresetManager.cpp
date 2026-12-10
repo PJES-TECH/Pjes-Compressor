@@ -15,10 +15,20 @@ const std::array<PresetManager::Preset, 18>& PresetManager::factoryPresets()
 void PresetManager::addPresetsToCombo(juce::ComboBox& combo, const juce::String& category)
 {
     combo.clear(juce::dontSendNotification);
-    int id = 1;
-    for (const auto& p : factoryPresets())
-        if (category.isEmpty() || category == p.category)
-            combo.addItem(juce::String(p.category) + " / " + p.name, id++);
+    const auto& presets = factoryPresets();
+    for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+    {
+        const auto& preset = presets[static_cast<size_t>(i)];
+        if (category.isEmpty() || category == preset.category)
+            combo.addItem(juce::String(preset.category) + " / " + preset.name, i + 1);
+    }
+
+    if (category.isEmpty())
+    {
+        const auto files = userPresetFiles();
+        for (int i = 0; i < files.size(); ++i)
+            combo.addItem("USER / " + files.getReference(i).getFileNameWithoutExtension(), 1001 + i);
+    }
 }
 void PresetManager::applyFactory(juce::AudioProcessorValueTreeState& state, int index)
 {
@@ -31,8 +41,43 @@ void PresetManager::applyFactory(juce::AudioProcessorValueTreeState& state, int 
     for (const auto& item : values)
         if (auto* parameter = state.getParameter(item.first)) parameter->setValueNotifyingHost(parameter->getNormalisableRange().convertTo0to1(item.second));
 }
+bool PresetManager::applyUserPreset(juce::AudioProcessorValueTreeState& state, int index)
+{
+    const auto files = userPresetFiles();
+    if (!juce::isPositiveAndBelow(index, files.size()))
+        return false;
+
+    juce::XmlDocument document(files.getReference(index));
+    auto xml = document.getDocumentElement();
+    if (xml == nullptr || !xml->hasTagName(state.state.getType()))
+        return false;
+
+    state.replaceState(juce::ValueTree::fromXml(*xml));
+    return true;
+}
+
 bool PresetManager::saveUserPreset(juce::AudioProcessorValueTreeState& state, const juce::File& file)
 {
-    if (auto xml = state.copyState().createXml()) return xml->writeTo(file);
+    if (file.getFileName().isEmpty() || !file.getParentDirectory().createDirectory().wasOk())
+        return false;
+    if (auto xml = state.copyState().createXml())
+    {
+        xml->setAttribute("presetName", file.getFileNameWithoutExtension());
+        return xml->writeTo(file);
+    }
     return false;
+}
+
+juce::File PresetManager::userPresetDirectory()
+{
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+        .getChildFile("PJES COMP 1217 Presets");
+}
+
+juce::Array<juce::File> PresetManager::userPresetFiles()
+{
+    juce::Array<juce::File> files;
+    userPresetDirectory().findChildFiles(files, juce::File::findFiles, false, "*.xml");
+    files.sort();
+    return files;
 }
