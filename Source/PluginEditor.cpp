@@ -214,8 +214,7 @@ void PjesCompAudioProcessorEditor::paint(juce::Graphics& g)
         const int horizontalY = juce::roundToInt(static_cast<float>(y) * sy);
         g.drawHorizontalLine(horizontalY,
                              juce::roundToInt(18.0f * sx),
-                             bounds.getRight() - juce::roundToInt(18.0f * sx),
-                             0.25f);
+                             bounds.getRight() - juce::roundToInt(18.0f * sx));
     }
 
     const float outerInset = 42.0f * sx;
@@ -321,7 +320,6 @@ void PjesCompAudioProcessorEditor::resized()
     {
         toggles[static_cast<size_t>(i)].setBounds(
             X(520 + i * 122), Y(205), X(112), Y(38));
-        toggles[static_cast<size_t>(i)].setFont(juce::Font(13.0f * sy, juce::Font::bold));
     }
 
     oversamplingBox.setBounds(X(1380), Y(205), X(118), Y(38));
